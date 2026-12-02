@@ -10,6 +10,7 @@ import concurrent.futures
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import get_type_hints
 
 from fastapi import FastAPI, HTTPException, Request
@@ -22,6 +23,7 @@ import mcp_server as toolkit
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
+MAX_MOCAP_UPLOAD_BYTES = 2 * 1024**3
 owned_engine = False
 owned_camera = False
 
@@ -424,17 +426,26 @@ async def mocap_upload(request: Request, filename: str, camera: int = 0, take: s
     folder = _mocap(toolkit._mocap_take, take, True)
     target = folder / ("calib" if purpose == "calibration" else "videos")
     target.mkdir(exist_ok=True)
-    for old in target.glob(f"cam{camera}.*"):
-        old.unlink()
     path = target / f"cam{camera}{suffix}"
     written = 0
-    with path.open("wb") as fh:
-        async for chunk in request.stream():
-            fh.write(chunk)
-            written += len(chunk)
-    if written == 0:
-        path.unlink(missing_ok=True)
-        raise HTTPException(400, "El vídeo llegó vacío")
+    temporary = None
+    try:
+        with NamedTemporaryFile(dir=target, suffix=".part", delete=False) as upload:
+            temporary = Path(upload.name)
+            async for chunk in request.stream():
+                written += len(chunk)
+                if written > MAX_MOCAP_UPLOAD_BYTES:
+                    raise HTTPException(413, "El vídeo supera el tamaño máximo por archivo")
+                upload.write(chunk)
+        if not written:
+            raise HTTPException(400, "El vídeo llegó vacío")
+        temporary.replace(path)
+        for old in target.glob(f"cam{camera}.*"):
+            if old != path:
+                old.unlink()
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
     return {"take": folder.name, "camera": camera, "purpose": purpose, "bytes": written, "file": path.name}
 
 

@@ -12,6 +12,12 @@ devuelven enlaces a archivos locales. Archivos y sesiones muestra capturas,
 WAV, PLY/OBJ/texturas y KHR; los KHR se pueden inspeccionar o reproducir en el
 estudio con pausa, avance, avatar y análisis de gestos sin volver a abrir el sensor.
 
+## Captura de movimiento
+
+Cada toma admite hasta cuatro vídeos por grupo (movimiento o calibración), con
+un máximo de 2 GiB por archivo. El vídeo anterior se conserva si la subida se
+interrumpe, llega vacía o supera el límite (HTTP 413).
+
 ## Cámara e integraciones
 
 Conectar abre un lector compartido para el flujo elegido. One: RGB, profundidad,
