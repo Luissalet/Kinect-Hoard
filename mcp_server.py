@@ -231,6 +231,20 @@ def list_live_captures() -> list[dict[str, Any]]:
     return rows
 
 
+def _start_background_job(command: list[str], progress: Path, job: Path, log_path: Path) -> int:
+    job.unlink(missing_ok=True)
+    progress.write_text(json.dumps({"state": "running", "stage": "starting", "progress": 0}), encoding="utf-8")
+    try:
+        with log_path.open("wb") as log:
+            process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except OSError as exc:
+        progress.write_text(json.dumps({"state": "error", "detail": str(exc)}), encoding="utf-8")
+        raise
+    job.write_text(json.dumps({"pid": process.pid, "command": command}), encoding="utf-8")
+    return process.pid
+
+
 @mcp.tool()
 def refine_live_scan(capture: str = "", texture: bool = True, radius_metres: float = 0.5) -> dict[str, Any]:
     """Refine a finished live turn scan offline, without the camera, and keep the native result.
@@ -248,20 +262,14 @@ def refine_live_scan(capture: str = "", texture: bool = True, radius_metres: flo
     current = _refine_summary(folder)
     if current["state"] == "running":
         return current
-    refined = folder / "refined"
-    refined.mkdir(exist_ok=True)
-    for name in ("progress.json", "refine.json"):
-        (refined / name).unlink(missing_ok=True)
-    (refined / "progress.json").write_text(json.dumps({"state": "running", "stage": "starting", "progress": 0}),
-                                          encoding="utf-8")
     command = [*_scan_command(), "--refine-live", str(folder), "--radius", str(radius_metres)]
     if not texture:
         command.append("--no-texture")
-    with (refined / "refine.log").open("wb") as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                   creationflags=subprocess.CREATE_NO_WINDOW)
-    (refined / "job.json").write_text(json.dumps({"pid": process.pid, "command": command}), encoding="utf-8")
-    return {"capture": folder.name, "state": "running", "pid": process.pid}
+    refined = folder / "refined"
+    refined.mkdir(exist_ok=True)
+    (refined / "refine.json").unlink(missing_ok=True)
+    pid = _start_background_job(command, refined / "progress.json", refined / "job.json", refined / "refine.log")
+    return {"capture": folder.name, "state": "running", "pid": pid}
 
 
 @mcp.tool()
@@ -1010,13 +1018,8 @@ def _mocap_start(folder: Path, kind: str, arguments: list[str]) -> dict[str, Any
     if any(_mocap_job_state(folder, other)["state"] == "running" for other in MOCAP_JOBS):
         raise ValueError("Esta toma ya tiene un trabajo en curso; espera a que termine")
     command = [*_mocap_command(), kind, str(folder), *arguments]
-    (folder / MOCAP_JOBS[kind]).write_text(json.dumps({"state": "running", "stage": "starting", "progress": 0}),
-                                           encoding="utf-8")
-    with (folder / f"{kind}.log").open("wb") as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    (folder / f"{kind}-job.json").write_text(json.dumps({"pid": process.pid, "command": command}), encoding="utf-8")
-    return {"take": folder.name, "job": kind, "state": "running", "pid": process.pid}
+    pid = _start_background_job(command, folder / MOCAP_JOBS[kind], folder / f"{kind}-job.json", folder / f"{kind}.log")
+    return {"take": folder.name, "job": kind, "state": "running", "pid": pid}
 
 
 def _mocap_videos(folder: Path) -> list[str]:
