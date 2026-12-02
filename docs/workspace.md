@@ -11,6 +11,7 @@ llaman a las mismas funciones. Las operaciones largas aparecen en Actividad y
 devuelven enlaces a archivos locales. Archivos y sesiones muestra capturas,
 WAV, PLY/OBJ/texturas y KHR; los KHR se pueden inspeccionar o reproducir en el
 estudio con pausa, avance, avatar y análisis de gestos sin volver a abrir el sensor.
+La fecha de modificación se muestra en la hora local del navegador.
 
 ## Captura de movimiento
 

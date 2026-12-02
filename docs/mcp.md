@@ -28,6 +28,7 @@ Los [modos y puentes](workspace.md) añaden `list_modes`, `start_camera`,
 `camera_status`, `get_live_frame`, `close_camera`, `list_artifacts`, `open_demo`,
 `replay_session` y `connect_blender`. Blender usa articulaciones de `get_live_frame`
 en su armature y puede insertar keyframes. La salida limpia está en `/camera-output`.
+`list_artifacts` devuelve `modified` en ISO 8601 con desplazamiento UTC explícito.
 
 ## Herramientas disponibles
 

@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import mkdtemp
 from typing import Any
@@ -445,7 +445,7 @@ def list_artifacts() -> list[dict[str, Any]]:
     extensions = {".khr", ".json", ".png", ".pgm", ".ply", ".obj", ".mtl", ".wav", ".txt"}
     paths = [p for p in CAPTURE_DIR.rglob("*") if p.is_file() and p.suffix.lower() in extensions]
     return [{"filename": p.relative_to(CAPTURE_DIR).as_posix(), "bytes": p.stat().st_size,
-             "modified": datetime.fromtimestamp(p.stat().st_mtime).isoformat()} for p in sorted(paths, key=lambda p: p.stat().st_mtime, reverse=True)]
+             "modified": datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat()} for p in sorted(paths, key=lambda p: p.stat().st_mtime, reverse=True)]
 
 
 @mcp.tool()
