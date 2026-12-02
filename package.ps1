@@ -39,7 +39,7 @@ Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'mcp_server.py') -Destination $s
 foreach ($name in @('hoard_server.py', 'camera_runtime.py', 'scanner_worker.py', 'workspace_catalog.py', 'app-icon.svg', 'app-icon.png', 'app-icon.ico')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage
 }
-foreach ($name in @('ui', 'integrations')) {
+foreach ($name in @('ui', 'integrations', 'vendor')) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage -Recurse
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'fusion.py') -Destination $stage

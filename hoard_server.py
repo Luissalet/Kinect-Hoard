@@ -17,7 +17,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, create_model
 from hoard_link import family
-from hoard_link.copilot import install_copilot
+from vendor.hoard_link_compat.copilot import install_copilot
 import hoard_link
 import mcp_server as toolkit
 

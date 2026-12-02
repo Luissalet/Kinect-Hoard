@@ -77,3 +77,9 @@ El recurso `kinect-hoard://capabilities` ofrece el JSON completo y `kinect-hoard
 4. No presentes la vista previa de profundidad o IR como medida científica: consulta `Values`, PGM o PLY.
 
 La integración con Faustus está preparada como manifiesto y MCP independiente; todavía no se ha probado dentro de una instalación de Faustus del usuario. Hoard también tiene una [API HTTP local](webserver.md) que se inicia por separado para consumidores de fotogramas. Su [formato de plugins](https://github.com/Luissalet/Faustus/blob/master/docs/api/plugins.md) fue la referencia de esta integración.
+
+## Consulta del destino del copiloto
+
+`GET /api/copilot/info` devuelve el último destino conocido del copiloto. Si
+aún no se ha localizado, devuelve `destination: "unknown"`. Para consultar
+los destinos configurados, usa `GET /api/copilot/info?recheck=1`.
