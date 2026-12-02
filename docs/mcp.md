@@ -4,7 +4,7 @@
 
 ## Instalar y probar
 
-Con Python 3.11 o superior y la aplicación compilada o extraída del ZIP:
+Con Python 3.11 o superior, HoardLink en la carpeta hermana y la aplicación compilada o extraída del ZIP:
 
 ```powershell
 .\setup-mcp.ps1
@@ -14,8 +14,7 @@ Con Python 3.11 o superior y la aplicación compilada o extraída del ZIP:
 Faustus admite el manifiesto raíz `faustus-plugin.json`, id `kinect-hoard`.
 `setup-mcp.ps1` prepara el servidor web en 64321, su `/api/health` y el comando
 MCP stdio. El Hub lo abre bajo demanda; consultar herramientas no abre cámaras.
-La UI presenta once modos, fuentes y contratos. Las 39 herramientas se publican
-también por el contrato compartido `/api/agent/tools` y `/api/agent/call`.
+La interfaz presenta once modos con sus fuentes y contratos. Las 50 herramientas de la [lista completa](../README.en.md#connecting-to-faustus-and-hoard-hub) también se publican mediante `/api/agent/tools` y `/api/agent/call`.
 
 `list_live_captures`, `refine_live_scan(capture, texture, radius_metres)` y
 `refine_status(capture)` refinan sin cámara una toma `captures/live-*` y
@@ -27,10 +26,10 @@ persona sintética `synthetic-*`) por el motor en directo a su ritmo, sin sensor
 Los [modos y puentes](workspace.md) añaden `list_modes`, `start_camera`,
 `camera_status`, `get_live_frame`, `close_camera`, `list_artifacts`, `open_demo`,
 `replay_session` y `connect_blender`. Blender usa articulaciones de `get_live_frame`
-en su armature y puede insertar keyframes. La salida limpia está en `/camera-output`.
+en su armature y puede insertar keyframes. `KINECT_HOARD_URL` indica al script de Blender la URL base del estudio (por defecto `http://127.0.0.1:64321`). La salida limpia está en `/camera-output`.
 `list_artifacts` devuelve `modified` en ISO 8601 con desplazamiento UTC explícito.
 
-## Herramientas disponibles
+## Herramientas de referencia
 
 | Herramienta | Resultado |
 | --- | --- |
@@ -43,7 +42,7 @@ en su armature y puede insertar keyframes. La salida limpia está en `/camera-ou
 | `live_scan_status()` | Modo, seguimiento y estado real de exportación del escáner en directo |
 | `control_live_scan(action, x, y)` | Iniciar, pausar, finalizar, cerrar, seleccionar sujeto y girar/restaurar la vista |
 | `list_live_captures()` | Tomas del escáner con fotogramas archivados, salida nativa y estado del refinado |
-| `refine_live_scan(capture, texture, radius_metres)` | Refinado sin cámara en segundo plano: OBJ/MTL/PNG/PLY en `refined/` |
+| `refine_live_scan(capture, texture, radius_metres)` | Refinado sin cámara en segundo plano. Guarda PLY y un informe en `refined/`. Con textura guarda también OBJ, MTL y atlas PNG |
 | `refine_status(capture)` | Progreso, métricas nativo/refinado y rutas de descarga |
 | `replay_live_capture(capture, tracker, speed)` | Reproduce una toma guardada por el escáner en directo a su ritmo (`icp` o `sift`); se ve en la página del escáner |
 | `list_live_replays()` | Reproducciones `captures/replay-*` con toma de origen, seguimiento y estado de la medida |
@@ -76,7 +75,7 @@ El recurso `kinect-hoard://capabilities` ofrece el JSON completo y `kinect-hoard
 3. Captura datos de prueba solo cuando el usuario o el flujo de trabajo lo requiera. La Kinect puede estar ocupada por la UI; si una captura falla, cierra el flujo de la UI o reintenta después de un corte USB.
 4. No presentes la vista previa de profundidad o IR como medida científica: consulta `Values`, PGM o PLY.
 
-La integración con Faustus está preparada como manifiesto y MCP independiente; todavía no se ha probado dentro de una instalación de Faustus del usuario. Hoard también tiene una [API HTTP local](webserver.md) que se inicia por separado para consumidores de fotogramas. Su [formato de plugins](https://github.com/Luissalet/Faustus/blob/master/docs/api/plugins.md) fue la referencia de esta integración.
+La integración usa el manifiesto y ofrece MCP stdio y la API de herramientas del estudio web. El escritorio también tiene un [servidor de fotogramas local](webserver.md) que se abre por separado.
 
 ## Consulta del destino del copiloto
 

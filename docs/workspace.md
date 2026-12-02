@@ -19,6 +19,10 @@ Cada toma admite hasta cuatro vídeos por grupo (movimiento o calibración), con
 un máximo de 2 GiB por archivo. El vídeo anterior se conserva si la subida se
 interrumpe, llega vacía o supera el límite (HTTP 413).
 
+## Captura de movimiento
+
+En `/mocap` puedes grabar de una a cuatro webcams o subir los vídeos de una toma. Una sola vista da una estimación 3D monocular. Para triangular varias vistas, calibra con el tablero ChArUco o con el cuerpo, o reutiliza la calibración de una toma grabada con las cámaras en la misma posición. El visor reproduce el BVH junto al vídeo de comprobación y permite descargar también GLB animado, JSON y CSV. Requiere el entorno que prepara `setup-mocap.ps1`.
+
 ## Cámara e integraciones
 
 Conectar abre un lector compartido para el flujo elegido. One: RGB, profundidad,

@@ -1,5 +1,7 @@
 # Kinect Hoard
 
+*English version: [README.en.md](README.en.md).*
+
 Estudio local para explorar, grabar y reutilizar las capacidades de Kinect One y Kinect 360 desde una API de cámara común.
 
 ![Icono de Kinect Hoard](app-icon.png)
