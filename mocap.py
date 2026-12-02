@@ -25,6 +25,7 @@ import threading
 import time
 import traceback
 import urllib.request
+from contextlib import ExitStack
 from pathlib import Path
 
 import cv2
@@ -256,6 +257,15 @@ def _snapshot_ffmpeg(index: int, output: Path) -> dict:
     return {"index": index, "width": mode["width"], "height": mode["height"], "path": str(output)}
 
 
+def _close_ffmpeg_recorder(process: subprocess.Popen) -> None:
+    try:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+    finally:
+        process.stderr.close()
+
+
 def _record_ffmpeg(folder: Path, cameras: list[int], seconds: float, fps: int, width: int, height: int,
                    progress: Progress) -> dict:
     plans = []
@@ -265,18 +275,22 @@ def _record_ffmpeg(folder: Path, cameras: list[int], seconds: float, fps: int, w
         codec = ["-c:v", "copy"] if mode["input"] == "mjpeg" else ["-c:v", "mjpeg", "-q:v", "3"]
         plans.append((index, mode, [find_ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", *args, "-t",
                                     f"{seconds:g}", *codec, "-copyts", str(folder / f"cam{k}.mkv")]))
-    processes = [subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
-                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) for _, _, cmd in plans]
-    started = time.perf_counter()
-    while any(p.poll() is None for p in processes):
-        elapsed = time.perf_counter() - started
-        progress("recording", min(elapsed / seconds, 1.0), f"Grabando {min(elapsed, seconds):.0f} de {seconds:.0f} s")
-        if elapsed > seconds + 45:
-            for p in processes:
-                p.kill()
-            raise RuntimeError("Una cámara no terminó de grabar; puede estar ocupada por otro programa")
-        time.sleep(0.25)
-    errors = [p.stderr.read().decode(errors="replace")[-300:] for p in processes if p.returncode != 0]
+    with ExitStack() as cleanup:
+        processes = []
+        for _, _, command in plans:
+            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            cleanup.callback(_close_ffmpeg_recorder, process)
+            processes.append(process)
+        started = time.perf_counter()
+        while any(process.poll() is None for process in processes):
+            elapsed = time.perf_counter() - started
+            progress("recording", min(elapsed / seconds, 1.0), f"Grabando {min(elapsed, seconds):.0f} de {seconds:.0f} s")
+            if elapsed > seconds + 45:
+                raise RuntimeError("Una cámara no terminó de grabar; puede estar ocupada por otro programa")
+            time.sleep(0.25)
+        errors = [process.stderr.read().decode(errors="replace")[-300:]
+                  for process in processes if process.returncode != 0]
     if errors:
         raise RuntimeError("La grabación falló: " + " | ".join(errors))
     stamps = [_packet_times(folder / f"cam{k}.mkv") for k in range(len(plans))]
