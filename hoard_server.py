@@ -30,11 +30,20 @@ owned_camera = False
 
 @asynccontextmanager
 async def lifespan(app):
-    yield
-    if owned_engine and toolkit.live_scan_status()["state"] != "closed":
-        await asyncio.to_thread(toolkit.control_live_scan, "close")
-    if owned_camera:
-        await asyncio.to_thread(toolkit.close_camera)
+    global owned_engine, owned_camera
+    try:
+        yield
+    finally:
+        close_engine, close_camera = owned_engine, owned_camera
+        owned_engine = owned_camera = False
+        try:
+            if close_engine:
+                status = await asyncio.to_thread(toolkit.live_scan_status)
+                if status["state"] != "closed":
+                    await asyncio.to_thread(toolkit.control_live_scan, "close")
+        finally:
+            if close_camera:
+                await asyncio.to_thread(toolkit.close_camera)
 
 
 app = FastAPI(title="Kinect Hoard", lifespan=lifespan)
