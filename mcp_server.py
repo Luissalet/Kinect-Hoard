@@ -12,6 +12,7 @@ import time
 import urllib.request
 from datetime import datetime
 from pathlib import Path
+from tempfile import mkdtemp
 from typing import Any
 
 from mcp.server import MCPServer
@@ -965,9 +966,8 @@ def _mocap_take(take: str, create: bool = False) -> Path:
     """captures/mocap-* by name; empty = newest (or a new one when create)."""
     if not take:
         if create:
-            folder = CAPTURE_DIR / f"{MOCAP_PREFIX}{datetime.now():%Y%m%d-%H%M%S}"
-            folder.mkdir(parents=True, exist_ok=True)
-            return folder
+            CAPTURE_DIR.mkdir(parents=True, exist_ok=True)
+            return Path(mkdtemp(prefix=f"{MOCAP_PREFIX}{datetime.now():%Y%m%d-%H%M%S}-", dir=CAPTURE_DIR))
         takes = _mocap_takes()
         if not takes:
             raise FileNotFoundError("Todavía no hay tomas de captura de movimiento")
