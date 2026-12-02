@@ -14,7 +14,7 @@ Con Python 3.11 o superior y la aplicación compilada o extraída del ZIP:
 Faustus admite el manifiesto raíz `faustus-plugin.json`, id `kinect-hoard`.
 `setup-mcp.ps1` prepara el servidor web en 64321, su `/api/health` y el comando
 MCP stdio. El Hub lo abre bajo demanda; consultar herramientas no abre cámaras.
-La UI presenta diez modos, fuentes y contratos. Las 39 herramientas se publican
+La UI presenta once modos, fuentes y contratos. Las 39 herramientas se publican
 también por el contrato compartido `/api/agent/tools` y `/api/agent/call`.
 
 `list_live_captures`, `refine_live_scan(capture, texture, radius_metres)` y

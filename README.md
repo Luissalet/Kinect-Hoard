@@ -78,7 +78,7 @@ KinectHoard.App.exe --stress-dual prueba 60 Color Depth  # One y 360 en paralelo
 
 ## Conexión con Faustus y Hoard Hub
 
-El manifiesto `faustus-plugin.json` (id `kinect-hoard`) registra la app en Faustus y en Hoard Hub: el Hub la abre bajo demanda con el tema común y el acceso a Faustus, y publica sus herramientas por el contrato compartido `/api/agent/tools` y `/api/agent/call`. La portada presenta diez modos (cámara; cuerpo, esqueleto y avatar; escáner; rostro; audio y voz; gestos e interacción; geometría; grabación y reproducción; integraciones; sensores) con sus 26 capacidades, acciones y referencias; ver [modos](docs/workspace.md).
+El manifiesto `faustus-plugin.json` (id `kinect-hoard`) registra la app en Faustus y en Hoard Hub: el Hub la abre bajo demanda con el tema común y el acceso a Faustus, y publica sus herramientas por el contrato compartido `/api/agent/tools` y `/api/agent/call`. La portada presenta once modos (cámara; cuerpo, esqueleto y avatar; escáner; rostro; audio y voz; gestos e interacción; geometría; grabación y reproducción; integraciones; captura de movimiento; sensores) con sus 27 capacidades, acciones y referencias; ver [modos](docs/workspace.md).
 
 Servidor MCP (`mcp_server.py`, transporte `stdio`, sin puerto ni nube; se prepara una vez con `setup-mcp.ps1`, que fija `KINECT_HOARD_DIR`). Conectarse no abre ninguna cámara y las capturas de imagen y audio devuelven rutas locales sin adjuntar los medios. Herramientas por grupo:
 

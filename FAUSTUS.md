@@ -7,7 +7,7 @@ MCP stdio ofrece las mismas herramientas que `/api/agent/tools` y el contrato
 autenticado `/api/agent/call`. Conectar MCP o consultar catálogo no abre ventanas.
 La interfaz utiliza el tema y el copilot oficial de HoardLink, sin LLM propio.
 
-La portada es el menú de diez modos y 26 capacidades, con logo y referencias.
+La portada es el menú de once modos y 27 capacidades, con logo y referencias.
 `list_modes` devuelve recetas, acciones, fuentes y muestras. Nueve herramientas
 nuevas (33 entonces; 39 con las tres del refinado y las tres de reproducción) publican lector compartido, datos de articulaciones, archivos,
 demos, reproducción y Blender. `connect_blender` abre articulaciones One con RGBD o Skeleton y un armature

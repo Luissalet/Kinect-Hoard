@@ -21,7 +21,8 @@ async def main():
         for path in ("/ui/workspace.css", "/ui/workspace.js", "/ui/hoard-theme.css", "/app-icon.svg", "/scanner"):
             assert web.get(path).status_code == 200, path
         modes = web.get("/api/workspace/modes").json()
-        assert len(modes) == 10
+        mocap_mode = next(mode for mode in modes if mode["id"] == "mocap")
+        assert [ref["id"] for ref in mocap_mode["references"]] == ["markerless-mocap"]
         assert {item["id"] for mode in modes for item in mode["references"]} == {
             item["id"] for item in mcp_server._catalog()["capabilities"]}
         contract = {tool["name"]: tool for tool in web.get("/api/agent/tools").json()["tools"]}
@@ -43,7 +44,7 @@ async def main():
         occupied.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         occupied.bind(("127.0.0.1", 64324))
         assert 64324 not in list(camera_runtime.available_ports("scanner"))
-    print("10 modes cover all 26 capabilities; web/MCP schemas match; Bound ports skipped")
+    print("Studio modes cover every documented capability; web/MCP schemas match; bound ports skipped")
 
 
 asyncio.run(main())

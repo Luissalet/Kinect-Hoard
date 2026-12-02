@@ -2,8 +2,8 @@
 
 La entrada del Hub abre el menú completo, sin arrancar sensores. Cámara; cuerpo,
 esqueleto y avatar; escáner; rostro; audio y voz; gestos e interacción; geometría;
-grabación y reproducción; integraciones; sensores y diagnóstico. Las diez áreas
-agrupan las 26 capacidades de `docs/capabilities.json`. «Todas las referencias»
+grabación y reproducción; integraciones; captura de movimiento; sensores y diagnóstico.
+Las once áreas agrupan las 27 capacidades de `docs/capabilities.json`. «Todas las referencias»
 permite buscar las muestras originales y abrir contratos y código propio.
 
 Cada modo tiene acciones ejecutables, ajustes, guía y referencias. La web y MCP
