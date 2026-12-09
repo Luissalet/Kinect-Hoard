@@ -124,6 +124,10 @@ Las pruebas están en `tests/` (por ejemplo `smoke_mcp.py`, `workspace-contract.
 - El giro completo de una persona real y el escaneo dual limpio de un busto no están validados; no hay campo de deformación para cambios grandes de postura.
 - Quedan sin integrar algunas demos del Developer Toolkit ([contratos](docs/next-capabilities.md)).
 
+## Memoria central
+
+El bloque `x-knowledge` del manifiesto declara los tipos de escritura en la memoria central (ninguno) y los eventos que se pueden indexar (`kinect.scan.exported`).
+
 ## Datos, privacidad y licencias
 
 Todo se procesa en local; las capturas, sesiones y audio se guardan en `captures/`. [PRIVACY.md](PRIVACY.md) detalla qué se procesa, cuándo se guarda y qué interfaces locales acceden. Licencias de terceros (OpenCV, OpenCvSharp, Open3D, libfreenect, libusb, xatlas) en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y `licenses/`.
