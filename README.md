@@ -42,6 +42,7 @@ También incluye un modo de captura de movimiento con webcams o vídeos, que no 
 
 **Captura de movimiento**
 - Pose 3D con una o varias webcams o vídeos; con varias cámaras se calibran las vistas con un tablero ChArUco o con puntos del cuerpo.
+- Sigue una articulación en la animación 3D, mide la trayectoria en metros y salta a los huecos o al primer punto recuperado en el vídeo.
 - Exporta BVH, GLB animado, JSON y CSV.
 
 **Sesiones y herramientas**
@@ -92,7 +93,7 @@ Servidor MCP (`mcp_server.py`, transporte `stdio`, sin puerto ni nube; se prepar
 | Reconstrucción | `scan_3d`, `scan_head`, `fuse_session`, `fuse_textured_sessions`, `calibrate_dual_landmarks` |
 | Rostro, audio, gestos | `analyze_face`, `capture_face3d`, `record_audio`, `recognize_speech`, `capture_gestures`, `analyze_gesture_session` |
 | Sesiones y Blender | `record_session`, `replay_session`, `session_info`, `connect_blender` |
-| Captura de movimiento | `mocap_cameras`, `mocap_snapshot`, `mocap_board`, `mocap_record`, `mocap_calibrate`, `mocap_process`, `mocap_status`, `mocap_list`, `mocap_export` |
+| Captura de movimiento | `mocap_cameras`, `mocap_snapshot`, `mocap_board`, `mocap_record`, `mocap_calibrate`, `mocap_process`, `mocap_status`, `mocap_track`, `mocap_list`, `mocap_export` |
 | Skills | `skills_list`, `skill_read` |
 
 El bloque `skills` del manifiesto nombra las skills de la biblioteca de la familia que encajan con la app: `depth-camera-capture` y `web-3d-asset-pipeline`. Más en [MCP y Faustus](docs/mcp.md).

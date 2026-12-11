@@ -24,6 +24,9 @@ progress{width:100%;height:8px;accent-color:var(--hoard-accent)}
 .player{display:flex;gap:10px;align-items:center}.player input[type=range]{flex:1;min-height:0;padding:0}#time{font-size:13px;color:var(--hoard-text-dim);font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
 table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:10px}th,td{padding:5px 14px 5px 0;text-align:left;border-bottom:1px solid var(--hoard-border);font-weight:400}th{color:var(--hoard-text-muted)}
 #downloads{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;font-size:14px}#vulcan-result{white-space:pre-wrap;font-size:13px;max-height:220px;overflow:auto;background:var(--hoard-sunken);border-radius:var(--hoard-radius-sm);padding:10px;margin-top:8px}#vulcan-result:empty{display:none}
+#track{padding:10px 0;border-top:1px solid var(--hoard-border);font-size:13px;font-variant-numeric:tabular-nums}
+#track p{font-size:13px}#track .row{margin-top:0}#track-current{color:var(--hoard-accent)}
+#track select,.view,.player input[type=range]{min-width:0}#track select{max-width:100%}
 #error{color:#efa399;white-space:pre-wrap}[hidden]{display:none!important}
 @media(max-width:900px){header{padding:16px;align-items:start;flex-direction:column;gap:10px}main{padding:18px 16px 80px}.views{grid-template-columns:1fr}.take-bar select,input[type=text]{min-width:0;width:100%}}
 </style>
@@ -58,7 +61,16 @@ table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;
 <div class="views"><div class="view"><div class="view-head"><h3>Animación 3D (BVH)</h3><small>Arrastra para girar · rueda para acercar</small></div>
 <div class="stage"><div class="empty" id="viewer-empty">Procesa una toma para ver aquí su esqueleto animado.</div><canvas id="viewer" aria-label="Esqueleto animado del BVH"></canvas></div>
 <div class="player"><button id="play" disabled>Pausa</button><input type="range" id="scrub" min="0" max="0" value="0" aria-label="Fotograma"><span id="time"></span></div>
-<label class="check"><input type="checkbox" id="overlay">Superponer los puntos 3D del JSON</label></div>
+<label class="check"><input type="checkbox" id="overlay">Superponer los puntos 3D del JSON</label>
+<div id="track" hidden>
+  <div class="row"><label>Seguir articulación<select id="track-joint"></select></label>
+    <output id="track-current" aria-live="off"></output></div>
+  <p id="track-summary" role="status"></p>
+  <div id="track-gaps" class="row" hidden>
+    <label>Intervalo sin posición<select id="track-gap"></select></label>
+    <button id="gap-start">Ir al hueco</button><button id="gap-resume">Ir a la recuperación</button>
+  </div>
+</div></div>
 <div class="view"><div class="view-head"><h3>Vídeo de comprobación</h3><small>Puntos detectados sobre cada cámara y vista 3D</small></div>
 <div class="stage"><div class="empty" id="video-empty">Aparecerá al procesar.</div><video id="check" controls muted loop playsinline hidden></video></div></div></div>
 <table id="metrics" hidden><tbody></tbody></table>
@@ -75,19 +87,96 @@ const stages={starting:'Preparando',opening:'Abriendo cámaras',recording:'Graba
 function showJob(job,bar,box,done){const p=$(bar),s=$(box);s.className='state';if(!job||job.state==='not_started'){p.hidden=true;s.textContent='';return}if(job.state==='running'){p.hidden=false;p.value=job.progress||0;s.textContent=(job.detail||stages[job.stage]||'En curso')+' · '+Math.round(100*(job.progress||0))+' %';return}p.hidden=true;if(job.state==='error'){s.classList.add('bad');s.textContent='Error: '+(job.detail||'')}else{s.classList.add('ok');s.textContent=done(job)}}
 async function loadTakes(select){const takes=await api('/api/mocap/takes');for(const id of ['take','from-take']){const el=$(id),keep=id==='take'?(select||take):el.value;el.replaceChildren();if(id==='from-take')el.append(new Option('—',''));for(const t of takes){if(id==='from-take'&&!t.calibrated)continue;const label=`${t.take} · ${t.videos} vídeo${t.videos===1?'':'s'}${t.calibrated?' · calibrada':''}${t.processed?' · procesada':''}`;el.append(new Option(label,t.take))}if(keep&&[...el.options].some(o=>o.value===keep))el.value=keep}if(!select&&!take&&takes.length)$('take').value=takes[0].take;take=$('take').value;return takes}
 async function loop(){let busy=false;try{busy=await refresh()}catch(e){error(e.message)}setTimeout(loop,busy?800:3000)}
-async function refresh(){if(!take){if(!$('take-info').textContent)$('take-info').textContent='Sin toma: graba o sube vídeos para crear una.';return false}const s=await api('/api/mocap/status?take='+encodeURIComponent(take));status=s;const n=s.videos.length;$('take-info').textContent=`${n} vídeo${n===1?'':'s'} de movimiento${s.calibration_videos.length?' · '+s.calibration_videos.length+' del tablero':''}${s.calibration?' · calibración '+(s.calibration.method==='charuco'?'con tablero':s.calibration.method==='body'?'con el cuerpo':s.calibration.method)+(s.calibration.reprojection_px!=null?' ('+s.calibration.reprojection_px.toFixed(2)+' px)':''):''}`;$('step-calib').classList.toggle('off',n===1);
+async function refresh(){if(!take){if(!$('take-info').textContent)$('take-info').textContent='Sin toma: graba o sube vídeos para crear una.';return false}const s=await api('/api/mocap/status?take='+encodeURIComponent(take));if(s.take!==take)return false;status=s;const n=s.videos.length;$('take-info').textContent=`${n} vídeo${n===1?'':'s'} de movimiento${s.calibration_videos.length?' · '+s.calibration_videos.length+' del tablero':''}${s.calibration?' · calibración '+(s.calibration.method==='charuco'?'con tablero':s.calibration.method==='body'?'con el cuerpo':s.calibration.method)+(s.calibration.reprojection_px!=null?' ('+s.calibration.reprojection_px.toFixed(2)+' px)':''):''}`;$('step-calib').classList.toggle('off',n===1);
 showJob(s.jobs.record,'record-progress','record-state',j=>'Grabación guardada: '+(j.result?.cameras||[]).map(c=>`cámara ${c.camera_index} ${c.frames} fotogramas (${c.fps_measured} fps)`).join(' · '));
 showJob(s.jobs.calibrate,'calib-progress','calib-state',j=>`Calibradas ${j.result?.cameras} cámaras · error ${(j.result?.reprojection_rms_px??j.result?.reprojection_px??0).toFixed(2)} px`);
 showJob(s.jobs.process,'process-progress','process-state',j=>`Procesada: ${j.result?.frames} fotogramas · ${j.result?.method} · ${Math.round(j.result?.seconds||0)} s`);
 const busy=Object.values(s.jobs).some(j=>j.state==='running');for(const id of ['record','record-calib','calibrate-board','calibrate-body','process','upload','upload-calib'])$(id).disabled=busy;
+if(s.jobs.process.state==='running'&&bvh)clearResult();
 if(s.report&&s.files['motion.bvh']&&s.jobs.process.state!=='running'){const key=take+':'+s.report.seconds+':'+s.report.frames;if(key!==loaded){loaded=key;await loadResult(s)}}else if(!s.report&&loaded){clearResult()}
 return busy}
-function clearResult(){loaded='';bvh=null;points=null;$('viewer-empty').hidden=false;$('play').disabled=true;$('check').hidden=true;$('check').removeAttribute('src');$('video-empty').hidden=false;$('metrics').hidden=true;$('downloads').replaceChildren();$('vulcan').hidden=true}
-async function loadResult(s){const stamp='?t='+Date.now();bvh=parseBvh(await (await fetch(s.files['motion.bvh']+stamp)).text());try{points=await (await fetch(s.files['skeleton.json']+stamp)).json()}catch{points=null}frame=0;$('scrub').max=bvh.frames-1;$('viewer-empty').hidden=true;$('play').disabled=false;
+function clearResult(){resetTrack();loaded='';bvh=null;points=null;$('viewer-empty').hidden=false;$('play').disabled=true;$('check').hidden=true;$('check').removeAttribute('src');$('video-empty').hidden=false;$('metrics').hidden=true;$('downloads').replaceChildren();$('vulcan').hidden=true}
+async function loadResult(s){
+const stamp='?t='+Date.now(),key=loaded;
+const motion=parseBvh(await (await fetch(s.files['motion.bvh']+stamp)).text());
+let skeleton=null;
+if(s.files['skeleton.json']){try{skeleton=await (await fetch(s.files['skeleton.json']+stamp)).json()}catch{}}
+if(s.take!==take||key!==loaded)return;
+bvh=motion;points=skeleton;frame=0;resetTrack();
+if(points?.joints?.length&&points.positions?.length===bvh.frames&&points.times?.length===bvh.frames){
+  $('track-joint').replaceChildren(new Option('Sin seguimiento',''),...points.joints.map(j=>new Option(jointName(j),j)));
+  $('track').hidden=false;
+}
+$('scrub').max=bvh.frames-1;$('viewer-empty').hidden=true;$('play').disabled=false;
 if(s.files['check.mp4']){$('check').src=s.files['check.mp4']+stamp;$('check').hidden=false;$('video-empty').hidden=true}
 const r=s.report,rows=[['Método',r.method],['Fotogramas',`${r.frames} a ${Math.round(r.fps)} fps`],['Detección del cuerpo',(r.detection_rate||[]).map((v,i)=>`cámara ${i+1}: ${Math.round(100*v)} %`).join(' · ')],['Puntos válidos tras rellenar',Math.round(100*(r.core_points_valid||0))+' %'],['Huecos rellenados',r.gap_samples_filled+' muestras'],['Filtro',r.filter==='none'?'ninguno':`${r.filter==='savgol'?'Savitzky-Golay':'Butterworth'} ${r.filter==='butterworth'?r.cutoff_hz+' Hz':''}`]];if(r.reprojection_px_median!=null)rows.push(['Error de reproyección',`${r.reprojection_px_median.toFixed(2)} px (p90 ${r.reprojection_px_p90.toFixed(2)})`]);if(r.intrinsics)rows.push(['Lente',r.intrinsics]);if(r.bvh)rows.push(['BVH releído',`${r.bvh.frames} fotogramas · error de cinemática ${r.bvh.fk_error_mm_median.toFixed(1)} mm (p95 ${r.bvh.fk_error_mm_p95.toFixed(1)})`]);if(r.ms_per_frame&&r.ms_per_frame[0])rows.push(['Pose 2D',r.ms_per_frame.map(v=>v?v.toFixed(0)+' ms/fotograma':'').join(' · ')]);
 const body=$('metrics').querySelector('tbody');body.replaceChildren(...rows.map(([k,v])=>{const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=k;const td=document.createElement('td');td.textContent=v;tr.append(th,td);return tr}));$('metrics').hidden=false;
 const names={'motion.bvh':'BVH (Blender, Unity, Mixamo)','motion.glb':'GLB animado','skeleton.json':'Esqueleto JSON','skeleton.csv':'Esqueleto CSV','check.mp4':'Vídeo de comprobación','report.json':'Informe','calibration.json':'Calibración'};$('downloads').replaceChildren(...Object.entries(s.files).map(([f,url])=>{const a=document.createElement('a');a.href=url;a.download=f;a.textContent=names[f]||f;return a}));$('vulcan').hidden=false}
+let tracked=null, trackRequest=0;
+function jointName(name){
+  const words={nose:'Nariz',eye_inner:'Interior del ojo',eye_outer:'Exterior del ojo',eye:'Ojo',ear:'Oreja',
+    mouth:'Comisura',shoulder:'Hombro',elbow:'Codo',wrist:'Muñeca',pinky:'Meñique',index:'Índice',
+    thumb:'Pulgar',hip:'Cadera',knee:'Rodilla',ankle:'Tobillo',heel:'Talón',foot_index:'Punta del pie'};
+  const part=name.replace(/^(left|right)_|_(left|right)$/g,'');
+  return (words[part]||name)+(name.includes('left')?' · izq.':name.includes('right')?' · der.':'');
+}
+function resetTrack(){
+  tracked=null;trackRequest++;
+  $('track').hidden=true;$('track-gaps').hidden=true;
+  $('track-current').textContent='';$('track-summary').textContent='';$('track-gap').replaceChildren();
+}
+$('track-joint').onchange=async()=>{
+  const joint=$('track-joint').value, request=++trackRequest;
+  tracked=null;$('track-gaps').hidden=true;$('track-current').textContent='';
+  $('track-summary').textContent=joint?'Midiendo la trayectoria…':'';
+  if(!joint)return;
+  try{
+    const track=await api('/api/mocap/track?'+new URLSearchParams({take,joint,frame}));
+    if(request!==trackRequest||track.take!==take)return;
+    if(track.frames!==bvh.frames)throw Error('La toma ha cambiado. Vuelve a abrirla.');
+    tracked={...track,column:points.joints.indexOf(joint)};
+    const metres=track.distance_m==null?'Sin tramos medibles':track.distance_m.toLocaleString('es-ES',{maximumFractionDigits:3})+' m recorridos';
+    $('track-summary').textContent=metres+' · '+track.valid_frames+' de '+track.frames+' posiciones procesadas · '+track.gaps.length+(track.gaps.length===1?' hueco':' huecos')+'. El trazo muestra el último segundo.';
+    $('track-gap').replaceChildren(...track.gaps.map((gap,i)=>new Option(
+      (gap.first===gap.last?'Fotograma '+(gap.first+1):'Fotogramas '+(gap.first+1)+'–'+(gap.last+1))+' · '+gap.start_s.toFixed(2)+' s',i)));
+    $('track-gaps').hidden=!track.gaps.length;
+    $('track-gap').onchange();
+  }catch(e){if(request===trackRequest)$('track-summary').textContent=e.message}
+};
+function selectedGap(){return tracked?.gaps[$('track-gap').selectedIndex]}
+$('track-gap').onchange=()=>{$('gap-resume').disabled=selectedGap()?.resume==null};
+function jump(index){
+  if(index==null||!bvh)return;
+  frame=index;playing=false;$('play').textContent='Reproducir';
+  const video=$('check');
+  if(tracked&&!video.hidden){video.pause();video.currentTime=index/(points.fps||1/bvh.dt)}
+  draw();
+}
+$('gap-start').onclick=()=>jump(selectedGap()?.first);
+$('gap-resume').onclick=()=>jump(selectedGap()?.resume);
+function drawTrack(ctx,proj){
+  if(!tracked)return;
+  const point=points.positions[frame][tracked.column];
+  const label=point?'X, Y, Z · '+point.map(x=>x.toFixed(3)).join(' / ')+' m':'Sin posición en este fotograma';
+  if($('track-current').textContent!==label)$('track-current').textContent=label;
+  ctx.save();
+  ctx.strokeStyle='#ffcb53';ctx.lineWidth=2.5;ctx.beginPath();
+  let joined=false;
+  for(let i=frame;i>=0&&points.times[frame]-points.times[i]<=1;i--){
+    const q=points.positions[i][tracked.column];
+    if(!q){joined=false;continue}
+    const [x,y]=proj(q);
+    if(joined)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+    joined=true;
+  }
+  ctx.stroke();
+  if(point){
+    const [x,y]=proj(point);
+    ctx.beginPath();ctx.arc(x,y,8,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffcb53';ctx.fill();
+    ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fillStyle='#23242b';ctx.fill();
+  }
+  ctx.restore();
+}
 function parseBvh(text){const t=text.split(/\s+/).filter(Boolean);let i=0;const joints=[],stack=[];while(t[i]!=='MOTION'){const k=t[i];if(k==='ROOT'||k==='JOINT'){joints.push({name:t[i+1],parent:stack.length?stack[stack.length-1]:-1,channels:[],offset:[0,0,0]});i+=2}else if(k==='End'){joints.push({name:'end',parent:stack[stack.length-1],channels:[],offset:[0,0,0],end:true});i+=2}else if(k==='{'){stack.push(joints.length-1);i++}else if(k==='}'){stack.pop();i++}else if(k==='OFFSET'){joints[stack[stack.length-1]].offset=t.slice(i+1,i+4).map(Number);i+=4}else if(k==='CHANNELS'){const n=+t[i+1];joints[stack[stack.length-1]].channels=t.slice(i+2,i+2+n);i+=2+n}else i++}
 const frames=+t[i+2],dt=+t[i+5],width=joints.reduce((a,j)=>a+j.channels.length,0),values=t.slice(i+6).map(Number);return{joints,frames,dt,width,values}}
 function rot(axis,deg){const a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return axis==='X'?[1,0,0,0,c,-s,0,s,c]:axis==='Y'?[c,0,s,0,1,0,-s,0,c]:[c,-s,0,s,c,0,0,0,1]}
@@ -101,10 +190,11 @@ ctx.strokeStyle='rgba(160,170,170,.18)';ctx.lineWidth=1;for(let k=-5;k<=5;k++){c
 ctx.lineCap='round';bvh.joints.forEach((j,k)=>{if(j.parent<0)return;const a=proj(p[j.parent]),b=proj(p[k]);const name=bvh.joints[j.parent].name;ctx.strokeStyle=name.startsWith('Left')?'#f0a24e':name.startsWith('Right')?'#5aa2f0':'#e6e6e6';ctx.lineWidth=j.end?3:5;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()});
 ctx.fillStyle='#7adac4';bvh.joints.forEach((j,k)=>{if(j.end)return;const a=proj(p[k]);ctx.beginPath();ctx.arc(a[0],a[1],3.5,0,7);ctx.fill()});
 if($('overlay').checked&&points&&points.positions[frame]){ctx.fillStyle='#ffe066';for(const q of points.positions[frame]){if(!q)continue;const a=proj(q);ctx.beginPath();ctx.arc(a[0],a[1],2.5,0,7);ctx.fill()}}
+drawTrack(ctx,proj);
 $('time').textContent=`${(frame*bvh.dt).toFixed(2)} s · ${frame+1}/${bvh.frames}`;$('scrub').value=frame}
 function tick(now){if(bvh&&playing&&now-lastTick>=bvh.dt*1000){frame=(frame+1)%bvh.frames;lastTick=now}draw();requestAnimationFrame(tick)}
 $('viewer').onpointerdown=e=>{drag=[e.clientX,e.clientY];e.target.setPointerCapture(e.pointerId)};$('viewer').onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]};$('viewer').onpointerup=()=>drag=null;$('viewer').onwheel=e=>{e.preventDefault();zoom=Math.max(.4,Math.min(4,zoom*(e.deltaY<0?1.1:.9)))};
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pausa':'Reproducir'};$('scrub').oninput=e=>{frame=+e.target.value;playing=false;$('play').textContent='Reproducir'};
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pausa':'Reproducir'};$('scrub').oninput=e=>jump(+e.target.value);
 $('take').onchange=()=>{take=$('take').value;clearResult()};$('new-take').onclick=()=>{take='';$('take').value='';clearResult();$('take-info').textContent='Nueva toma: se creará al grabar o subir vídeos.'};
 function selectedCameras(){return [...document.querySelectorAll('#camera-list input:checked')].map(i=>+i.value)}
 $('find').onclick=()=>guard(async()=>{$('cameras-state').textContent='Buscando…';cameras=await api('/api/mocap/cameras');$('cameras-state').textContent=cameras.length?`${cameras.length} cámara${cameras.length===1?'':'s'}`:'No se encontró ninguna webcam libre';$('camera-list').replaceChildren(...cameras.map((c,k)=>{const row=document.createElement('div');row.className='camera';const box=document.createElement('input');box.type='checkbox';box.value=c.index;box.checked=k<4;box.id='cam'+c.index;const label=document.createElement('label');label.htmlFor=box.id;label.className='check';label.textContent=c.name;const small=document.createElement('small');small.textContent=`${c.width}×${c.height}`;const view=document.createElement('button');view.textContent='Ver';view.onclick=()=>guard(async()=>{view.disabled=true;const r=await fetch(`/api/mocap/cameras/${c.index}/snapshot.jpg`);view.disabled=false;if(!r.ok)throw Error((await r.json()).detail);$('snapshot').src=URL.createObjectURL(await r.blob())});row.append(box,label,small,view);return row}))});

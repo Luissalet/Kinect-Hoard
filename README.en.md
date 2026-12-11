@@ -42,6 +42,7 @@ The web studio also captures motion from webcams or saved videos without a Kinec
 
 **Motion capture**
 - At `/mocap`, record from one to four webcams or upload videos. With multiple views, calibrate using a ChArUco board or body landmarks, or reuse the calibration from another take with the same camera setup.
+- Follow one joint in 3D, measure its path in metres and jump to a gap or the first recovered frame in the check video.
 - Preview the animated skeleton and the check video, and download BVH, animated GLB, JSON and CSV. The connected export integration adds FBX conversion and retargeting to another rig.
 
 **Sessions and tools**
@@ -93,7 +94,7 @@ The `faustus-plugin.json` manifest (`kinect-hoard`) describes how Hoard Hub open
 | Reconstruction | `scan_3d`, `scan_head`, `fuse_session`, `scan_textured`, `scan_dual_textured`, `fuse_textured_sessions`, `calibrate_dual_landmarks` |
 | Face, audio and gestures | `analyze_face`, `capture_face3d`, `record_audio`, `recognize_speech`, `capture_gestures`, `analyze_gesture_session` |
 | Sessions and Blender | `record_session`, `replay_session`, `session_info`, `connect_blender` |
-| Motion capture | `mocap_cameras`, `mocap_snapshot`, `mocap_board`, `mocap_record`, `mocap_calibrate`, `mocap_process`, `mocap_status`, `mocap_list`, `mocap_export` |
+| Motion capture | `mocap_cameras`, `mocap_snapshot`, `mocap_board`, `mocap_record`, `mocap_calibrate`, `mocap_process`, `mocap_status`, `mocap_track`, `mocap_list`, `mocap_export` |
 | Skills | `skills_list`, `skill_read` |
 
 The manifest names `depth-camera-capture` and `web-3d-asset-pipeline`. Agents can list and read the skills made available by Hoard Hub. MCP also exposes `kinect-hoard://capabilities` and `kinect-hoard://toolkit-map`. See [MCP and Faustus](docs/mcp.md) for arguments and [studio modes](docs/workspace.md) for integrations.

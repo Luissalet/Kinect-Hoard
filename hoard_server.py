@@ -407,6 +407,11 @@ def mocap_status(take: str = ""):
     return _mocap(toolkit.mocap_status, take)
 
 
+@app.get("/api/mocap/track")
+def mocap_track(joint: str, take: str = "", frame: int = 0):
+    return _mocap(toolkit.mocap_track, joint, take, frame)
+
+
 @app.get("/api/mocap/takes")
 def mocap_takes():
     return toolkit.mocap_list()

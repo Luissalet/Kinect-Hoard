@@ -15,6 +15,10 @@ La fecha de modificación se muestra en la hora local del navegador.
 
 ## Captura de movimiento
 
+En Resultado, selecciona una articulación para ver el último segundo de su trayectoria. El indicador se oculta en los fotogramas sin posición. Al elegir un hueco puedes ir al principio o al primer punto recuperado. Estos saltos pausan la animación y el vídeo de comprobación, si está disponible.
+
+La cobertura cuenta las posiciones del esqueleto procesado, incluidas las que haya rellenado el filtro. La distancia suma únicamente desplazamientos entre muestras consecutivas disponibles, en metros. Sin dos posiciones consecutivas aparece sin medida. Para consultar esos datos desde un agente usa `mocap_track` o `GET /api/mocap/track?take=mocap-demo&joint=left_wrist&frame=0`. La API numera los fotogramas desde cero. El visor los muestra desde uno.
+
 Cada toma admite hasta cuatro vídeos por grupo (movimiento o calibración), con
 un máximo de 2 GiB por archivo. El vídeo anterior se conserva si la subida se
 interrumpe, llega vacía o supera el límite (HTTP 413).

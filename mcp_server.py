@@ -1209,6 +1209,57 @@ def mocap_status(take: str = "") -> dict[str, Any]:
 
 
 @mcp.tool()
+def mocap_track(joint: str, take: str = "", frame: int = 0) -> dict[str, Any]:
+    """Follow a processed joint (e.g. left_wrist) in a take. Frames start at zero.
+    Return its position at frame, length in metres over consecutive samples, coverage
+    and gaps with recovery frames. Filtered samples may include filled detections.
+    """
+    folder = _mocap_take(take)
+    path = folder / "skeleton.json"
+    if not path.is_file():
+        raise FileNotFoundError("Procesa la toma para consultar su esqueleto.")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("units") != "metros":
+        raise ValueError("Se necesita un esqueleto en metros.")
+    names, positions, times = (data.get(key) for key in ("joints", "positions", "times"))
+    if not isinstance(names, list) or not all(isinstance(name, str) for name in names) or joint not in names:
+        raise ValueError(f"Elige una articulación de la toma. Disponibles: {names}")
+    if (not isinstance(positions, list) or not isinstance(times, list) or len(positions) != len(times)
+            or len(times) != data.get("frames") or not 0 <= frame < len(times)):
+        raise ValueError("Comprueba los fotogramas de la toma y el índice solicitado.")
+
+    column = names.index(joint)
+    valid = links = 0
+    distance = 0.0
+    previous = None
+    gaps = []
+    for i, (row, t) in enumerate(zip(positions, times)):
+        if (type(t) not in (int, float) or not math.isfinite(t) or (i and t <= times[i-1])
+                or not isinstance(row, list) or len(row) != len(names)):
+            raise ValueError(f"Datos incoherentes en el fotograma {i}.")
+        point = row[column]
+        if point is None:
+            if i == 0 or previous is not None:
+                gaps.append({"first": i, "start_s": t, "resume": None, "resume_s": None})
+            gaps[-1]["last"] = i
+        else:
+            if (not isinstance(point, list) or len(point) != 3
+                    or any(type(v) not in (int, float) or not math.isfinite(v) for v in point)):
+                raise ValueError(f"Coordenadas inválidas en el fotograma {i}.")
+            if previous is not None:
+                distance += math.dist(previous, point)
+                links += 1
+            elif gaps:
+                gaps[-1].update(resume=i, resume_s=t)
+            valid += 1
+        previous = point
+    return {"take": folder.name, "joint": joint, "frame": frame, "time_s": times[frame],
+            "position_m": positions[frame][column], "frames": len(times), "valid_frames": valid,
+            "coverage": valid / len(times), "distance_m": round(distance, 6) if links else None,
+            "gaps": gaps, "source": "processed"}
+
+
+@mcp.tool()
 def mocap_list() -> list[dict[str, Any]]:
     """Motion-capture takes, newest first, with their videos, calibration and whether they are processed."""
     rows = []
