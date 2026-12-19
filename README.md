@@ -132,3 +132,5 @@ El bloque `x-knowledge` del manifiesto declara los tipos de escritura en la memo
 ## Datos, privacidad y licencias
 
 Todo se procesa en local; las capturas, sesiones y audio se guardan en `captures/`. [PRIVACY.md](PRIVACY.md) detalla qué se procesa, cuándo se guarda y qué interfaces locales acceden. Licencias de terceros (OpenCV, OpenCvSharp, Open3D, libfreenect, libusb, xatlas) en [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) y `licenses/`.
+
+`kinect_link_status` es la sonda HTTP de solo lectura del comprobador. Se publica en `GET /api/agent/tools` y se llama con `{}` y el mismo token local que las demás herramientas, incluidas las credenciales vigentes de versiones anteriores. Devuelve el ID y el estado del servicio sin enumerar ni abrir cámaras o sensores.

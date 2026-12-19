@@ -16,6 +16,7 @@ from tempfile import mkdtemp
 from typing import Any
 
 from mcp.server import MCPServer
+from mcp_types import ToolAnnotations
 import camera_runtime as runtime
 from workspace_catalog import catalog as mode_catalog
 
@@ -39,6 +40,12 @@ def _exe() -> Path:
         if candidate.is_file():
             return candidate
     raise FileNotFoundError("KinectHoard.App.exe no está en el paquete; compila con build.ps1")
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+def kinect_link_status() -> dict[str, Any]:
+    """Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas."""
+    return {"ok": True, "app": "kinect-hoard", "status": "ready"}
 
 
 @mcp.tool()

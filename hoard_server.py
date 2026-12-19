@@ -4,6 +4,7 @@ import ast
 import asyncio
 import inspect
 import json
+import os
 import subprocess
 import urllib.request
 import concurrent.futures
@@ -14,15 +15,16 @@ from tempfile import NamedTemporaryFile
 from typing import get_type_hints
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, create_model
 from hoard_link import family
 from vendor.hoard_link_compat.copilot import install_copilot
+from hoard_link.tokens import check_bearer, read_token
 import hoard_link
 import mcp_server as toolkit
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data"
+DATA = Path(os.environ.get("KINECT_HOARD_DATA_DIR") or ROOT / "data")
 MAX_MOCAP_UPLOAD_BYTES = 2 * 1024**3
 owned_engine = False
 owned_camera = False
@@ -491,6 +493,37 @@ for definition in ast.parse((ROOT / "mcp_server.py").read_text(encoding="utf-8")
 family.install_fastapi(app, "kinect-hoard", str(DATA), mcp_source=str(ROOT / "mcp_server.py"),
                        protect_tool_routes=True)
 install_copilot(app, "kinect-hoard", str(DATA), app_name="Kinect Hoard")
+
+
+@app.middleware("http")
+async def route_link_status(request: Request, call_next):
+    """Serve the link probe without auditing it or consulting capture devices."""
+    path = request.url.path.rstrip("/")
+    direct = path == "/api/agent/kinect_link_status"
+    if request.method != "POST" or not (direct or path == "/api/agent/call"):
+        return await call_next(request)
+    try:
+        body = await request.json()
+    except ValueError:
+        if not direct:
+            return await call_next(request)
+        body = None
+    if not direct and (
+        not isinstance(body, dict) or (body.get("name") or body.get("tool")) != "kinect_link_status"
+    ):
+        return await call_next(request)
+
+    # Match the minimum used by the shared contract when it provisions tokens.
+    token = read_token(DATA / "mcp-token", min_len=16)
+    if not check_bearer(request.headers.get("authorization"), token):
+        return JSONResponse({"ok": False, "error": "Invalid MCP token."}, status_code=401)
+    if path != request.url.path:
+        return RedirectResponse(request.url.replace(path=path), status_code=307)
+
+    args = body if direct else body.get("arguments", body.get("args"))
+    if args not in (None, {}):
+        return JSONResponse({"ok": False, "error": "Link status takes no arguments."}, status_code=400)
+    return JSONResponse(toolkit.kinect_link_status())
 
 
 if __name__ == "__main__":
