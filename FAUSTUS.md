@@ -45,7 +45,7 @@ como resueltas. Investigación y límites: `docs/scanner-research.md`.
 Las tomas están en `captures/live-*`: sesión RGBD, intrínsecos, poses/máscara,
 malla y textura si finalizó la exportación. No borrar capturas al corregir el motor.
 
-Refinado sin cámara (05-11-2026): `turn_refine.py` y las herramientas
+Refinado sin cámara: `turn_refine.py` y las herramientas
 `list_live_captures`, `refine_live_scan`, `refine_status` (también botón
 **Refinar giro** y `/api/scanner/refine`) escriben `refined/` en cada toma con
 OBJ/MTL/PNG/PLY y `refine.json`. Persona sintética girando con brazos en
@@ -57,7 +57,7 @@ con X negada respecto a las poses); `live.scan.json` marca
 `mesh_coordinate_space: camera` y las tomas antiguas se corrigen al texturizar o
 medir. Benchmark reproducible: `tests/turn_synthetic.py` + `--scanner-replay` +
 `tests/turn_benchmark.py`; prueba automática `tests/turn-refine-smoke.py`.
-Reproducir como en directo (05-11-2026): `LiveReplaySource.cs` pasa una toma
+Reproducir como en directo: `LiveReplaySource.cs` pasa una toma
 guardada o la persona sintética (`captures/synthetic-*`) por `FusionScanner.Process`
 al ritmo de sus marcas de tiempo (descarta fotogramas si se retrasa); botón
 **Reproducir como en directo**, `/api/scanner/replay`, `/api/scanner/replays`,
@@ -65,20 +65,20 @@ al ritmo de sus marcas de tiempo (descarta fotogramas si se retrasa); botón
 `replay_score`; `replay_score.py` mide `captures/replay-*`. Persona sintética:
 0,56° RMS / 2,2° máx. / 0,55° final (SIFT 35,5° / 67,7° / 8,5°), superficie a
 1,65 mm y 82 % de completitud, residuo 2,1 mm, seguimiento 11 ms y proceso 20 ms
-por fotograma (mediana) a 10 fps. Revisión 05-11: el volumen corregido tras un
+por fotograma (mediana) a 10 fps. El volumen corregido tras un
 cierre se rehace en un segundo volumen unas vistas clave por fotograma (pico
 9–36 ms, antes 150–450 ms); la reproducción descomprime en otro hilo con
 temporizador de 1 ms (a 30 fps descartaba 534 de 806 fotogramas, ahora 23); la
 latencia solo mide fotogramas con sujeto (`idle_frames` aparte) y añade p99,
 componentes y `trajectory_live`. Persona sintética a 30 fps: 0,83° RMS, 82 % de
-completitud, 91 % de fotogramas en 33 ms, p95 44 ms (raycast de la vista). Toma real 19-10: 108 de 109
+completitud, 91 % de fotogramas en 33 ms, p95 44 ms (raycast de la vista). Toma real: 108 de 109
 vistas seguidas, pares de control 3,1° de mediana (grabado en directo 11,3°,
 refinado 1,1°), solape 77 %, residuo 4,4 mm (grabado 820 mm). Prueba
 `tests/live-replay.py`.
-Prueba física pendiente y su criterio de aprobado: `PENDIENTES.md`.
+La reproducción en directo con una persona delante del sensor está sin probar.
 Las imágenes permanecen locales; la UI no envía píxeles al copilot automáticamente.
 
-## Icono de la familia (2026-11-02)
+## Icono de la familia
 
 Dragon turquesa con sensor y figura corporal dorados. Cabecera, escaner y favicon usan app-icon.svg (PNG incrustado); el Hub usa app-icon.png y el ejecutable usa app-icon.ico con seis resoluciones. Arte final con ala corregida, sin cambios de funciones ni inicio de sensores.
 
