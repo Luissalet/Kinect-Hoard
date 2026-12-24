@@ -76,7 +76,7 @@ def logo():
 def ui_asset(asset: str):
     if asset == "hoard-theme.css":
         return FileResponse(Path(hoard_link.__file__).parent / "ui" / "hoard-theme.css")
-    if asset not in ("workspace.js", "workspace.css"):
+    if asset not in ("workspace.js", "workspace.css", "english.js"):
         raise HTTPException(404)
     return FileResponse(ROOT / "ui" / asset)
 

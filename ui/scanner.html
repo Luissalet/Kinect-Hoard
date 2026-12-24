@@ -2,7 +2,7 @@
 <html lang="es" data-hoard-app="kinect-hoard">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kinect Hoard · Escáner 3D</title>
-<link rel="stylesheet" href="/ui/hoard-theme.css">
+<link rel="stylesheet" href="/ui/hoard-theme.css"><script src="/ui/english.js"></script>
 <style>
 *{box-sizing:border-box}html[data-hoard-app="kinect-hoard"]{--hoard-accent:#7adac4;--hoard-accent-strong:#a0e6d6;--hoard-accent-ink:#14201e;--hoard-accent-rgb:122,218,196}
 body{margin:0;background:var(--hoard-deep);color:var(--hoard-text);font:16px/1.45 var(--hoard-font-sans)}
@@ -50,7 +50,8 @@ $('studio').onclick=async()=>{try{await request('/api/studio/open',{});showError
 async function updateImage(id,view){if($(id).dataset.loading)return;$(id).dataset.loading='1';const img=$(id);img.onload=()=>{$(id+'-empty').hidden=true;delete img.dataset.loading};img.onerror=()=>{delete img.dataset.loading};img.src='/api/scanner/'+view+'.png?t='+Date.now()}
 async function refresh(){if(updating)return;updating=true;try{current=await request('/api/scanner/status');render();if(current.error)showError(current.error);if(current.state!=='closed'){updateImage('camera','preview');if(current.frames_integrated>0)updateImage('surface','surface')}}catch(e){showError('No responde Kinect Hoard: '+e.message)}finally{updating=false}}
 const stages={starting:'Iniciando',loading:'Leyendo vistas',segmenting:'Separando el sujeto',tracking:'Seguimiento',loop_closure:'Cierre de vuelta',fusion:'Fusión',nonrigid:'Movimiento no rígido',metrics:'Métricas',validation:'Pares de control',texture:'Textura'};let refineTimer=null,lastState='closed';
-const fmt=(v,d=1,unit='')=>v===undefined||v===null?'—':Number(v).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})+unit,pct=v=>v===undefined||v===null?'—':Math.round(v*100)+' %',num=t=>parseFloat(String(t).replace(/\./g,'').replace(',','.'));
+const SPANISH=document.documentElement.lang==='es',LOCALE=SPANISH?'es-ES':'en-US';
+const fmt=(v,d=1,unit='')=>v===undefined||v===null?'—':Number(v).toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d})+unit,pct=v=>v===undefined||v===null?'—':Math.round(v*100)+' %',num=t=>parseFloat(SPANISH?String(t).replace(/\./g,'').replace(',','.'):String(t).replace(/,/g,''));
 async function loadCaptures(){try{const rows=await request('/api/scanner/captures'),sel=$('capture'),previous=sel.value;sel.replaceChildren(...rows.map(r=>{const o=document.createElement('option');o.value=r.capture;o.textContent=`${r.kind==='synthetic'?r.capture.replace(/^synthetic-/,'sintética ')+' · verdad conocida':r.capture.slice(5)} · ${r.model==='one'?'One':'360'} · ${r.target==='person'?'persona':'objeto'} · ${r.archived_frames} vistas${r.refined_obj?' · refinada':''}`;return o}));if(previous&&rows.some(r=>r.capture===previous))sel.value=previous;$('refine').disabled=!rows.length;renderReplay();if(!rows.length)$('refine-state').textContent='Aún no hay tomas guardadas.';else await refineStatus()}catch(e){showError(e.message)}}
 async function refineStatus(){const capture=$('capture').value;if(!capture)return;clearTimeout(refineTimer);try{const s=await request('/api/scanner/refine?capture='+encodeURIComponent(capture));renderRefine(s);if(s.state==='running')refineTimer=setTimeout(refineStatus,1500)}catch(e){showError(e.message)}}
 function row(label,native,refined,lowerIsBetter){const tr=document.createElement('tr'),cells=[label,native,refined].map(t=>{const td=document.createElement('td');td.textContent=t;return td});const n=num(native),r=num(refined);if(!isNaN(n)&&!isNaN(r)&&n!==r&&(lowerIsBetter?r<n:r>n))cells[2].className='better';tr.append(...cells);return tr}

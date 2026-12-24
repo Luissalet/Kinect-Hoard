@@ -79,6 +79,8 @@ KinectHoard.App.exe --stress-dual prueba 60 Color Depth  # One y 360 en paralelo
 
 `--capture-model 360` elige la 360. Los detalles de cada opción están en [docs](docs/).
 
+Las pantallas del estudio web salen en castellano, o en inglés si el navegador está en otro idioma (`ui/english.js` guarda el inglés de cada frase).
+
 ## Conexión con Faustus y Hoard Hub
 
 El manifiesto `faustus-plugin.json` (id `kinect-hoard`) registra la app en Faustus y en Hoard Hub: el Hub la abre bajo demanda con el tema común y el acceso a Faustus, y publica sus herramientas por el contrato compartido `/api/agent/tools` y `/api/agent/call`. La portada presenta once modos (cámara; cuerpo, esqueleto y avatar; escáner; rostro; audio y voz; gestos e interacción; geometría; grabación y reproducción; integraciones; captura de movimiento; sensores) con sus 27 capacidades, acciones y referencias; ver [modos](docs/workspace.md).

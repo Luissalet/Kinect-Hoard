@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kinect Hoard · Captura de movimiento</title>
 <link rel="icon" href="/app-icon.svg">
-<link rel="stylesheet" href="/ui/hoard-theme.css">
+<link rel="stylesheet" href="/ui/hoard-theme.css"><script src="/ui/english.js"></script>
 <style>
 *{box-sizing:border-box}html[data-hoard-app="kinect-hoard"]{--hoard-accent:#7adac4;--hoard-accent-strong:#a0e6d6;--hoard-accent-ink:#14201e;--hoard-accent-rgb:122,218,196}
 body{margin:0;background:var(--hoard-deep);color:var(--hoard-text);font:16px/1.45 var(--hoard-font-sans)}
@@ -135,7 +135,7 @@ $('track-joint').onchange=async()=>{
     if(request!==trackRequest||track.take!==take)return;
     if(track.frames!==bvh.frames)throw Error('La toma ha cambiado. Vuelve a abrirla.');
     tracked={...track,column:points.joints.indexOf(joint)};
-    const metres=track.distance_m==null?'Sin tramos medibles':track.distance_m.toLocaleString('es-ES',{maximumFractionDigits:3})+' m recorridos';
+    const metres=track.distance_m==null?'Sin tramos medibles':track.distance_m.toLocaleString(document.documentElement.lang==='es'?'es-ES':'en-US',{maximumFractionDigits:3})+' m recorridos';
     $('track-summary').textContent=metres+' · '+track.valid_frames+' de '+track.frames+' posiciones procesadas · '+track.gaps.length+(track.gaps.length===1?' hueco':' huecos')+'. El trazo muestra el último segundo.';
     $('track-gap').replaceChildren(...track.gaps.map((gap,i)=>new Option(
       (gap.first===gap.last?'Fotograma '+(gap.first+1):'Fotogramas '+(gap.first+1)+'–'+(gap.last+1))+' · '+gap.start_s.toFixed(2)+' s',i)));
